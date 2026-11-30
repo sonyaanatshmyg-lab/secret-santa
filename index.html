@@ -167,30 +167,65 @@
 
   footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
   .float-star{position:absolute;pointer-events:none}
+  /* ===== v2 additions ===== */
+  [hidden]{display:none !important}
+  .view{display:none}
+  .view.show{display:block}
+  .center{text-align:center}
+  .loading{text-align:center;padding:60px 0;font-family:"Caveat",cursive;font-size:34px;color:var(--muted)}
+  .sizes{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+  .size-btn{appearance:none;border:2px solid var(--ink);background:#fff;border-radius:999px;padding:8px 16px;font:800 16px "Nunito";cursor:pointer;min-width:52px}
+  .size-btn.on{background:var(--green);color:#fff}
+  .form-left{text-align:left;max-width:440px;margin:18px auto 0}
+  .status{font-size:13px;font-weight:800;border-radius:999px;padding:3px 10px;white-space:nowrap;border:1.5px solid var(--ink)}
+  .status.ok{background:var(--mint)}
+  .status.wait{background:#fff}
+  .link-item{grid-template-columns:auto 1fr auto}
+  .link-item .sub{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:3px}
+  .gifts-for{margin-top:14px;text-align:left;max-width:440px;margin-left:auto;margin-right:auto}
+  .info-row{display:flex;gap:10px;align-items:flex-start;background:var(--cream);border-radius:16px;padding:12px 14px;margin-top:10px}
+  .info-row .ic{font-size:22px;line-height:1}
+  .info-row .t{font-weight:700}
+  .info-row .s{color:var(--muted);font-size:14.5px;white-space:pre-wrap}
+  .pending{font-family:"Caveat",cursive;font-size:24px;color:var(--muted)}
+  .mine{margin-top:22px;font-size:14px;color:var(--muted)}
+  .linkbtn{background:none;border:none;color:var(--red);font:inherit;font-weight:800;cursor:pointer;text-decoration:underline;padding:0}
+  .my-groups{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+  .my-groups a{display:flex;justify-content:space-between;gap:10px;align-items:center;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 14px;color:var(--ink);text-decoration:none;font-weight:700}
+  .my-groups a:hover{border-color:var(--red)}
+  .my-groups small{color:var(--muted);font-weight:600}
+  .admin-link{word-break:break-all;background:var(--cream);border-radius:12px;padding:10px 12px;font-size:13px;margin:8px 0}
+  .progress{font-weight:800;margin:0 0 12px}
 </style>
 </head>
 <body>
 <div class="wrap">
 
-  <!-- ===== ORGANIZER ===== -->
-  <main id="organizer">
+  <div class="loading" id="loading">Секундочку…</div>
+
+  <!-- ===== CREATE GROUP ===== -->
+  <main id="vCreate" class="view">
     <header>
-      <div class="hero-art" aria-hidden="true">
-        <img src="santa.jpg" alt="" width="523" height="700">
-      </div>
+      <div class="hero-art" aria-hidden="true"><img src="santa.jpg" alt="" width="523" height="700"></div>
       <h1>Тайный Санта</h1>
       <p>Впиши друзей, нажми кнопку — и каждый получит свою секретную ссылку. Кто кому дарит, не узнает даже организатор.</p>
     </header>
+
+    <section class="card" id="myGroupsCard" hidden>
+      <h2>Мои группы</h2>
+      <p class="hint">Группы, которые ты создавала в этом браузере.</p>
+      <ul class="my-groups" id="myGroups"></ul>
+    </section>
 
     <section class="card">
       <h2><span class="step">1</span>Про обмен</h2>
       <p class="hint">Всё необязательно, кроме названия — это увидят участники.</p>
       <label for="group">Название</label>
-      <input id="group" type="text" placeholder="Например: Новый год у Сони 🎄" maxlength="80">
+      <input id="group" type="text" placeholder="Например: Пижамный Санта 🎄" maxlength="80">
       <div class="row">
         <div>
           <label for="budget">Бюджет подарка</label>
-          <input id="budget" type="text" placeholder="до 2000 ₽" maxlength="40">
+          <input id="budget" type="text" placeholder="до 3000 ₽" maxlength="40">
         </div>
         <div>
           <label for="date">Когда дарим</label>
@@ -198,12 +233,13 @@
         </div>
       </div>
       <label for="note">Записка для всех</label>
-      <textarea id="note" style="min-height:80px" placeholder="Например: дарим 30 декабря у Маши, приходите в смешных свитерах" maxlength="300"></textarea>
+      <textarea id="note" style="min-height:80px" placeholder="Например: дарим пижамы! 30 декабря у Маши" maxlength="300"></textarea>
+      <label class="check"><input type="checkbox" id="askSize" checked> Спросить у каждого размер и пожелания перед тем, как показать подопечного</label>
     </section>
 
     <section class="card">
       <h2><span class="step">2</span>Участники</h2>
-      <p class="hint">По одному имени на строку. Минимум 3 человека.</p>
+      <p class="hint">По одному имени на строку. От 3 до 40 человек.</p>
       <textarea id="names" placeholder="Соня&#10;Маша&#10;Петя&#10;…"></textarea>
       <div class="chips" id="chips"></div>
       <div class="count" id="count"></div>
@@ -224,51 +260,88 @@
 
     <button class="btn red big" id="draw" type="button">🎁 Распределить</button>
     <div class="error" id="err"></div>
-
-    <section class="card results" id="results" style="margin-top:22px">
-      <h2>Готово! Рассылай ссылки</h2>
-      <div class="file-warn" id="fileWarn">Страница открыта как файл с компьютера, поэтому у друзей эти ссылки не откроются. Сначала выложи страницу в интернет, а потом сделай жеребьёвку там.</div>
-      <div class="warn">🤫 Отправь каждому <b>только его</b> ссылку в личку. Не открывай чужие ссылки, иначе увидишь, кто кому дарит. Свою можно.</div>
-      <ul class="link-list" id="links"></ul>
-      <div class="actions">
-        <button class="btn small" id="copyAll" type="button">Скопировать все ссылки</button>
-        <button class="btn small" id="redo" type="button">↻ Перераспределить</button>
-      </div>
-    </section>
-
     <footer>Сделано с любовью и щепоткой снега ❄</footer>
   </main>
 
-  <!-- ===== PARTICIPANT ===== -->
-  <main id="reveal">
-    <section class="card reveal-card">
-      <p class="hand" style="font-size:24px;margin:0;color:var(--muted)" id="rvGroup"></p>
-      <h1 class="hello" id="rvHello"></h1>
-      <p class="tap" id="rvTap">Нажми на подарок, чтобы узнать, кому даришь ты</p>
+  <!-- ===== ADMIN ===== -->
+  <main id="vAdmin" class="view">
+    <header style="margin-bottom:18px">
+      <p class="hand" style="font-size:26px;margin:0;color:var(--muted)">Страница организатора</p>
+      <h1 id="adName" style="font-size:clamp(44px,10vw,70px)"></h1>
+    </header>
+    <section class="card">
+      <div class="warn">🔖 <b>Сохрани ссылку на эту страницу</b>: по ней ты вернёшься к группе с любого устройства. Не пересылай её никому.
+        <div class="admin-link" id="adLink"></div>
+        <button class="btn small" id="adCopyLink" type="button">Скопировать ссылку организатора</button>
+      </div>
+      <div class="warn">🤫 Отправь каждому <b>только его</b> ссылку в личку. Не открывай чужие ссылки, иначе увидишь, кто кому дарит. Свою можно.</div>
+      <p class="progress" id="adProgress"></p>
+      <ul class="link-list" id="adLinks"></ul>
+      <div class="actions">
+        <button class="btn small" id="adCopyAll" type="button">Скопировать все ссылки</button>
+        <button class="btn small" id="adRefresh" type="button">↻ Обновить</button>
+        <a class="btn small" href="./" style="text-decoration:none">+ Новая группа</a>
+      </div>
+    </section>
+  </main>
 
-      <div class="gift-wrap" id="gift" role="button" tabindex="0" aria-label="Открыть подарок">
-        <svg viewBox="0 0 200 190">
-          <defs><filter id="crayon2"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.5"/></filter></defs>
-          <g filter="url(#crayon2)">
-            <rect x="30" y="86" width="140" height="96" rx="6" fill="#F7A6A8" stroke="#1F1B1A" stroke-width="3"/>
-            <rect x="88" y="86" width="24" height="96" fill="#A9D8C8" stroke="#1F1B1A" stroke-width="3"/>
-            <g fill="#F2A81D"><circle cx="52" cy="120" r="3"/><circle cx="145" cy="150" r="3"/><circle cx="60" cy="160" r="2.5"/><circle cx="140" cy="110" r="2.5"/></g>
-            <g class="gift-lid">
-              <rect x="22" y="62" width="156" height="28" rx="6" fill="#F7A6A8" stroke="#1F1B1A" stroke-width="3"/>
-              <rect x="88" y="62" width="24" height="28" fill="#A9D8C8" stroke="#1F1B1A" stroke-width="3"/>
-              <path d="M100 62 C70 20 50 40 66 56 C74 64 92 62 100 62 Z" fill="#A9D8C8" stroke="#1F1B1A" stroke-width="3"/>
-              <path d="M100 62 C130 20 150 40 134 56 C126 64 108 62 100 62 Z" fill="#A9D8C8" stroke="#1F1B1A" stroke-width="3"/>
-            </g>
-          </g>
-        </svg>
+  <!-- ===== PARTICIPANT ===== -->
+  <main id="vMe" class="view center">
+    <section class="card reveal-card">
+      <p class="hand" style="font-size:24px;margin:0;color:var(--muted)" id="meGroup"></p>
+      <h1 class="hello" id="meHello"></h1>
+
+      <!-- step 1: size -->
+      <div id="meAsk" hidden>
+        <p class="tap">Сначала расскажи своему Тайному Санте, что тебе подарить. Потом откроешь подарок и узнаешь, кому даришь ты.</p>
+        <div class="form-left">
+          <label>Твой размер</label>
+          <div class="sizes" id="sizeBtns"></div>
+          <input id="meSize" type="text" maxlength="30" placeholder="или напиши свой: например, 44–46 или M, штаны L">
+          <label for="meWishes">Пожелания <span style="font-weight:600;color:var(--muted)">(необязательно)</span></label>
+          <textarea id="meWishes" style="min-height:90px" maxlength="300" placeholder="Цвет, ткань, с шортами или со штанами, «только не с оленями»…"></textarea>
+          <div class="error" id="meErr"></div>
+          <div style="margin-top:16px"><button class="btn red big" id="meSave" type="button">Сохранить и открыть подарок 🎁</button></div>
+        </div>
       </div>
 
-      <div class="secret" id="secret">
-        <p class="label">Ты Тайный Санта для</p>
-        <div class="name" id="rvName"></div>
-        <div class="details" id="rvDetails"></div>
-        <div class="note" id="rvNote" style="display:none"></div>
-        <div class="shh">Тсс… никому не говори 🤫</div>
+      <!-- step 2: gift -->
+      <div id="meGiftStep" hidden>
+        <p class="tap" id="meTap">Нажми на подарок, чтобы узнать, кому даришь ты</p>
+        <div class="gift-wrap" id="gift" role="button" tabindex="0" aria-label="Открыть подарок">
+          <svg viewBox="0 0 200 190">
+            <defs><filter id="crayon2"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.5"/></filter></defs>
+            <g filter="url(#crayon2)">
+              <rect x="30" y="86" width="140" height="96" rx="6" fill="#F7A6A8" stroke="#1F1B1A" stroke-width="3"/>
+              <rect x="88" y="86" width="24" height="96" fill="#A9D8C8" stroke="#1F1B1A" stroke-width="3"/>
+              <g fill="#F2A81D"><circle cx="52" cy="120" r="3"/><circle cx="145" cy="150" r="3"/><circle cx="60" cy="160" r="2.5"/><circle cx="140" cy="110" r="2.5"/></g>
+              <g class="gift-lid">
+                <rect x="22" y="62" width="156" height="28" rx="6" fill="#F7A6A8" stroke="#1F1B1A" stroke-width="3"/>
+                <rect x="88" y="62" width="24" height="28" fill="#A9D8C8" stroke="#1F1B1A" stroke-width="3"/>
+                <path d="M100 62 C70 20 50 40 66 56 C74 64 92 62 100 62 Z" fill="#A9D8C8" stroke="#1F1B1A" stroke-width="3"/>
+                <path d="M100 62 C130 20 150 40 134 56 C126 64 108 62 100 62 Z" fill="#A9D8C8" stroke="#1F1B1A" stroke-width="3"/>
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <div class="secret" id="secret">
+          <p class="label">Ты Тайный Санта для</p>
+          <div class="name" id="rName"></div>
+          <div class="details" id="gDetails"></div>
+          <div class="gifts-for">
+            <div class="info-row" id="rSizeRow"><span class="ic">📏</span><div><div class="t">Размер</div><div class="s" id="rSize"></div></div></div>
+            <div class="info-row" id="rWishRow" hidden><span class="ic">💭</span><div><div class="t">Пожелания</div><div class="s" id="rWishes"></div></div></div>
+            <div class="info-row" id="gNoteRow" hidden><span class="ic">📝</span><div><div class="t">От организатора</div><div class="s" id="gNote"></div></div></div>
+          </div>
+          <div class="shh">Тсс… никому не говори 🤫</div>
+          <div class="mine" id="mine"></div>
+        </div>
+      </div>
+
+      <!-- error -->
+      <div id="meBroken" hidden>
+        <p class="tap">Ссылка не найдена. Попроси организатора прислать её ещё раз.</p>
       </div>
     </section>
     <footer>Сохрани эту ссылку, чтобы потом заглянуть ещё раз.</footer>
@@ -277,113 +350,63 @@
 
 <script>
 (() => {
+  /* ===== настройки базы (Supabase) ===== */
+  const SUPABASE_URL = "https://ujabytolcixwdijfrzdu.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_NF-Z5F0AbuVe3yJsOYNLNA_ZjNDLJhr";
+
   const $ = id => document.getElementById(id);
+  const SIZES = ["XS","S","M","L","XL","XXL"];
+  const GROUPS_KEY = "santa-groups-v2";
+  const DRAFT_KEY = "santa-draft-v2";
 
-  /* ---------- encoding (keeps names unreadable at a glance) ---------- */
-  const SALT = [83, 97, 110, 116, 97, 33, 10, 7];
-  function toB64url(bytes){
-    let s = ""; bytes.forEach(b => s += String.fromCharCode(b));
-    return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  async function rpc(fn, args){
+    const headers = { "Content-Type":"application/json", "apikey": SUPABASE_KEY };
+    if (!SUPABASE_KEY.startsWith("sb_")) headers.Authorization = "Bearer " + SUPABASE_KEY;
+    const res = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, { method:"POST", headers, body: JSON.stringify(args) });
+    if (!res.ok) { let m = ""; try { m = (await res.json()).message; } catch(e){} throw new Error(m || ("HTTP " + res.status)); }
+    const txt = await res.text();
+    return txt ? JSON.parse(txt) : null;
   }
-  function fromB64url(str){
-    str = str.replace(/-/g,"+").replace(/_/g,"/");
-    while (str.length % 4) str += "=";
-    const s = atob(str); const out = new Uint8Array(s.length);
-    for (let i=0;i<s.length;i++) out[i] = s.charCodeAt(i);
-    return out;
+  const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
+  const fmtDate = d => { try { return new Date(d + "T12:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"long"}); } catch(e){ return d; } };
+  const base = () => location.href.split("#")[0];
+  async function copy(text){
+    try { await navigator.clipboard.writeText(text); }
+    catch(e){ const t=document.createElement("textarea"); t.value=text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
   }
-  function encode(obj){
-    const data = new TextEncoder().encode(JSON.stringify(obj));
-    const key = crypto.getRandomValues(new Uint8Array(4));
-    const out = new Uint8Array(4 + data.length);
-    out.set(key, 0);
-    for (let i=0;i<data.length;i++) out[4+i] = data[i] ^ key[i%4] ^ SALT[i%8] ^ ((i*37) & 255);
-    return toB64url(out);
-  }
-  function decode(str){
-    const raw = fromB64url(str);
-    const key = raw.slice(0,4); const data = raw.slice(4);
-    const out = new Uint8Array(data.length);
-    for (let i=0;i<data.length;i++) out[i] = data[i] ^ key[i%4] ^ SALT[i%8] ^ ((i*37) & 255);
-    return JSON.parse(new TextDecoder().decode(out));
+  function show(id){
+    $("loading").hidden = true;
+    document.querySelectorAll(".view").forEach(v => v.classList.toggle("show", v.id === id));
+    window.scrollTo(0,0);
   }
 
-  /* ---------- participant view ---------- */
-  const hash = location.hash.slice(1);
-  if (hash.startsWith("s=")) {
-    let p = null;
-    try { p = decode(hash.slice(2)); } catch(e) {}
-    $("organizer").style.display = "none";
-    $("reveal").classList.add("show");
-    if (!p || !p.r) {
-      $("rvHello").textContent = "Ой!";
-      $("rvTap").textContent = "Ссылка сломалась. Попроси организатора прислать её ещё раз.";
-      $("gift").style.display = "none";
-      return;
-    }
-    document.title = "🎁 Тайный Санта" + (p.g ? " · " + p.g : "");
-    $("rvGroup").textContent = p.g || "";
-    $("rvHello").textContent = "Привет, " + p.n + "!";
-    $("rvName").textContent = p.r;
-    const det = $("rvDetails");
-    if (p.b) { const d = document.createElement("span"); d.className="detail"; d.textContent = "💸 " + p.b; det.appendChild(d); }
-    if (p.d) {
-      const d = document.createElement("span"); d.className="detail";
-      let txt = p.d;
-      try { txt = new Date(p.d + "T12:00:00").toLocaleDateString("ru-RU",{day:"numeric",month:"long"}); } catch(e){}
-      d.textContent = "📅 " + txt; det.appendChild(d);
-    }
-    if (p.m) { $("rvNote").textContent = p.m; $("rvNote").style.display = "block"; }
-    const open = () => {
-      const g = $("gift");
-      if (g.classList.contains("opened")) return;
-      g.classList.add("opened");
-      $("rvTap").style.display = "none";
-      setTimeout(() => { $("secret").classList.add("show"); burst(); }, 450);
-    };
-    $("gift").addEventListener("click", open);
-    $("gift").addEventListener("keydown", e => { if (e.key==="Enter"||e.key===" ") { e.preventDefault(); open(); } });
-    return;
+  /* ===================== router ===================== */
+  function route(){
+    const h = location.hash.slice(1);
+    const p = new URLSearchParams(h);
+    if (p.get("p")) return initMe(p.get("p"));
+    if (p.get("a")) { const [gid, tok] = p.get("a").split("."); return initAdmin(gid, tok); }
+    initCreate();
   }
+  window.addEventListener("hashchange", route);
 
-  /* ---------- organizer view ---------- */
-  const STORE = "secret-santa-v1";
-  let exclusions = []; // [a, b] means a does not give to b
-  const load = () => { try { return JSON.parse(localStorage.getItem(STORE) || "null"); } catch(e) { return null; } };
-  const save = (extra) => {
-    try {
-      const st = { group:$("group").value, budget:$("budget").value, date:$("date").value, note:$("note").value,
-                   names:$("names").value, exclusions, ...extra };
-      const prev = load() || {};
-      if (!("links" in st) && prev.links) { st.links = prev.links; st.sent = prev.sent; }
-      localStorage.setItem(STORE, JSON.stringify(st));
-    } catch(e) {}
-  };
-
-  function getNames(){
-    return $("names").value.split("\n").map(s => s.trim().replace(/\s+/g," ")).filter(Boolean);
-  }
-  function dupes(names){
-    const seen = new Map(); const d = new Set();
-    names.forEach(n => { const k = n.toLowerCase(); if (seen.has(k)) d.add(k); seen.set(k,1); });
-    return d;
-  }
+  /* ===================== CREATE ===================== */
+  let exclusions = [];
+  let createReady = false;
+  function getNames(){ return $("names").value.split("\n").map(s => s.trim().replace(/\s+/g," ")).filter(Boolean); }
+  function dupes(names){ const seen=new Set(), d=new Set(); names.forEach(n=>{const k=n.toLowerCase(); if(seen.has(k)) d.add(k); seen.add(k);}); return d; }
+  const word = n => { const m10=n%10, m100=n%100; if (m10===1&&m100!==11) return "участник"; if (m10>=2&&m10<=4&&(m100<10||m100>=20)) return "участника"; return "участников"; };
   function renderNames(){
-    const names = getNames(); const d = dupes(names);
+    const names = getNames(), d = dupes(names);
     const chips = $("chips"); chips.innerHTML = "";
-    names.forEach(n => {
-      const c = document.createElement("span");
-      c.className = "chip" + (d.has(n.toLowerCase()) ? " bad" : "");
-      c.textContent = n; chips.appendChild(c);
-    });
-    const word = (n) => { const m10=n%10, m100=n%100; if (m10===1&&m100!==11) return "участник"; if (m10>=2&&m10<=4&&(m100<10||m100>=20)) return "участника"; return "участников"; };
-    $("count").textContent = names.length ? names.length + " " + word(names.length) + (d.size ? " · есть повторяющиеся имена" : "") : "";
-    // selects
+    names.forEach(n => { const c=document.createElement("span"); c.className="chip"+(d.has(n.toLowerCase())?" bad":""); c.textContent=n; chips.appendChild(c); });
+    $("count").textContent = names.length ? names.length+" "+word(names.length)+(d.size?" · есть повторяющиеся имена":"") : "";
     const uniq = [...new Set(names)];
-    [$("exA"), $("exB")].forEach((sel, i) => {
+    [$("exA"),$("exB")].forEach((sel,i) => {
       const cur = sel.value; sel.innerHTML = "";
-      const ph = document.createElement("option"); ph.value=""; ph.textContent = i ? "кому…" : "кто…"; sel.appendChild(ph);
-      uniq.forEach(n => { const o = document.createElement("option"); o.value=n; o.textContent=n; sel.appendChild(o); });
+      const ph=document.createElement("option"); ph.value=""; ph.textContent=i?"кому…":"кто…"; sel.appendChild(ph);
+      uniq.forEach(n => { const o=document.createElement("option"); o.value=n; o.textContent=n; sel.appendChild(o); });
       if (uniq.includes(cur)) sel.value = cur;
     });
     exclusions = exclusions.filter(([a,b]) => uniq.includes(a) && uniq.includes(b));
@@ -392,123 +415,255 @@
   function renderExcl(){
     const ul = $("exList"); ul.innerHTML = "";
     exclusions.forEach(([a,b], idx) => {
-      const li = document.createElement("li");
-      const t = document.createElement("span"); t.textContent = a + " не дарит → " + b;
-      const x = document.createElement("button"); x.className="x"; x.type="button"; x.textContent="✕"; x.setAttribute("aria-label","Убрать");
-      x.onclick = () => { exclusions.splice(idx,1); renderExcl(); save(); };
+      const li=document.createElement("li");
+      const t=document.createElement("span"); t.textContent = a+" не дарит → "+b;
+      const x=document.createElement("button"); x.className="x"; x.type="button"; x.textContent="✕"; x.setAttribute("aria-label","Убрать");
+      x.onclick = () => { exclusions.splice(idx,1); renderExcl(); saveDraft(); };
       li.append(t,x); ul.appendChild(li);
     });
   }
-  $("exAdd").onclick = () => {
-    const a = $("exA").value, b = $("exB").value;
-    if (!a || !b || a === b) return;
-    const add = (x,y) => { if (!exclusions.some(([p,q]) => p===x && q===y)) exclusions.push([x,y]); };
-    add(a,b); if ($("exBoth").checked) add(b,a);
-    $("exA").value = ""; $("exB").value = "";
-    renderExcl(); save();
-  };
+  function saveDraft(){ lsSet(DRAFT_KEY, { group:$("group").value, budget:$("budget").value, date:$("date").value, note:$("note").value, names:$("names").value, askSize:$("askSize").checked, exclusions }); }
 
-  /* ---------- the draw ---------- */
-  function shuffle(a){ const r = new Uint32Array(a.length); crypto.getRandomValues(r);
-    for (let i=a.length-1;i>0;i--){ const j = r[i] % (i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+  function shuffle(a){ const r=new Uint32Array(a.length); crypto.getRandomValues(r);
+    for (let i=a.length-1;i>0;i--){ const j=r[i]%(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; }
   function draw(names, excl){
     const bad = new Set(excl.map(([a,b]) => a+"\u0000"+b));
-    const ok = (a,b) => a !== b && !bad.has(a+"\u0000"+b);
-    // 1) prefer one big circle: nobody gets a mutual pair
+    const ok = (a,b) => a!==b && !bad.has(a+"\u0000"+b);
     for (let t=0;t<4000;t++){
-      const c = shuffle(names.slice()); let good = true;
+      const c=shuffle(names.slice()); let good=true;
       for (let i=0;i<c.length;i++) if (!ok(c[i], c[(i+1)%c.length])) { good=false; break; }
-      if (good) { const m = {}; c.forEach((n,i) => m[n] = c[(i+1)%c.length]); return m; }
+      if (good){ const m={}; c.forEach((n,i)=>m[n]=c[(i+1)%c.length]); return m; }
     }
-    // 2) fall back to any valid assignment
     for (let t=0;t<4000;t++){
-      const p = shuffle(names.slice());
-      if (names.every((n,i) => ok(n, p[i]))) { const m = {}; names.forEach((n,i) => m[n]=p[i]); return m; }
+      const p=shuffle(names.slice());
+      if (names.every((n,i)=>ok(n,p[i]))){ const m={}; names.forEach((n,i)=>m[n]=p[i]); return m; }
     }
     return null;
   }
+  function showError(msg){ const e=$("err"); e.textContent=msg; e.classList.toggle("show", !!msg); }
 
-  function showError(msg){ const e=$("err"); e.textContent = msg; e.classList.toggle("show", !!msg); }
-
-  function doDraw(){
+  async function doCreate(){
     showError("");
     const names = getNames();
     if (!$("group").value.trim()) { showError("Придумай название, его увидят все участники."); $("group").focus(); return; }
     if (names.length < 3) { showError("Нужно хотя бы 3 участника."); return; }
+    if (names.length > 40) { showError("Максимум 40 участников."); return; }
+    if (names.some(n => n.length > 60)) { showError("Слишком длинное имя, сократи до 60 символов."); return; }
     if (dupes(names).size) { showError("Есть повторяющиеся имена. Добавь, например, первую букву фамилии."); return; }
     const m = draw(names, exclusions);
     if (!m) { showError("С такими ограничениями распределить не получается. Убери пару исключений."); return; }
-    const base = location.href.split("#")[0];
-    const common = { g:$("group").value.trim(), b:$("budget").value.trim(), d:$("date").value, m:$("note").value.trim() };
-    Object.keys(common).forEach(k => { if (!common[k]) delete common[k]; });
-    const links = names.map(n => ({ n, url: base + "#s=" + encode({ ...common, n, r: m[n] }) }));
-    save({ links, sent: {} });
-    renderLinks(links, {});
-    $("results").scrollIntoView({ behavior:"smooth", block:"start" });
+    const btn = $("draw"); btn.disabled = true; btn.textContent = "Распределяю…";
+    try {
+      const res = await rpc("santa_create_group", {
+        p_name: $("group").value.trim(), p_budget: $("budget").value.trim(),
+        p_date: $("date").value || null, p_note: $("note").value.trim(), p_ask_size: $("askSize").checked,
+        p_people: names.map(n => ({ name:n, to: names.indexOf(m[n]) }))
+      });
+      const groups = lsGet(GROUPS_KEY, []);
+      groups.unshift({ id: res.group_id, admin: res.admin_token, name: $("group").value.trim(), n: names.length, at: Date.now() });
+      lsSet(GROUPS_KEY, groups.slice(0, 30));
+      try { localStorage.removeItem(DRAFT_KEY); } catch(e){}
+      ["group","budget","date","note","names"].forEach(id => $(id).value = "");
+      exclusions = []; renderNames();
+      location.hash = "a=" + res.group_id + "." + res.admin_token;
+    } catch(e) {
+      showError("Не получилось сохранить группу: " + e.message + ". Проверь интернет и попробуй ещё раз.");
+    } finally { btn.disabled = false; btn.textContent = "🎁 Распределить"; }
   }
 
-  function renderLinks(links, sent){
-    $("fileWarn").classList.toggle("show", location.protocol === "file:");
-    const ul = $("links"); ul.innerHTML = "";
-    links.forEach(({n,url}) => {
-      const li = document.createElement("li"); li.className = "link-item" + (sent[n] ? " sent" : "");
-      const cb = document.createElement("input"); cb.type="checkbox"; cb.checked = !!sent[n]; cb.title = "Отправлено";
-      cb.onchange = () => { sent[n] = cb.checked; li.classList.toggle("sent", cb.checked); save({ links, sent }); };
-      const meta = document.createElement("div"); meta.className="meta";
-      const who = document.createElement("div"); who.className="who"; who.textContent = "Для: " + n;
-      const u = document.createElement("div"); u.className="url"; u.textContent = url;
-      meta.append(who,u);
-      const btn = document.createElement("button"); btn.className="btn small"; btn.type="button";
-      const canShare = !!navigator.share && matchMedia("(pointer:coarse)").matches;
-      btn.textContent = canShare ? "Отправить" : "Копировать";
+  function initCreate(){
+    document.title = "Тайный Санта";
+    if (!createReady) {
+      createReady = true;
+      const d = lsGet(DRAFT_KEY, null);
+      if (d) { $("group").value=d.group||""; $("budget").value=d.budget||""; $("date").value=d.date||""; $("note").value=d.note||""; $("names").value=d.names||""; $("askSize").checked = d.askSize !== false; exclusions = d.exclusions||[]; }
+      ["group","budget","date","note"].forEach(id => $(id).addEventListener("input", saveDraft));
+      $("askSize").addEventListener("change", saveDraft);
+      $("names").addEventListener("input", () => { renderNames(); saveDraft(); });
+      $("exAdd").onclick = () => {
+        const a=$("exA").value, b=$("exB").value;
+        if (!a || !b || a===b) return;
+        const add=(x,y)=>{ if(!exclusions.some(([p,q])=>p===x&&q===y)) exclusions.push([x,y]); };
+        add(a,b); if ($("exBoth").checked) add(b,a);
+        $("exA").value=""; $("exB").value=""; renderExcl(); saveDraft();
+      };
+      $("draw").onclick = doCreate;
+    }
+    renderNames();
+    const groups = lsGet(GROUPS_KEY, []);
+    $("myGroupsCard").hidden = !groups.length;
+    const ul = $("myGroups"); ul.innerHTML = "";
+    groups.forEach(g => {
+      const li=document.createElement("li"); const a=document.createElement("a");
+      a.href = "#a=" + g.id + "." + g.admin;
+      const t=document.createElement("span"); t.textContent = g.name;
+      const s=document.createElement("small"); s.textContent = g.n + " " + word(g.n);
+      a.append(t,s); li.appendChild(a); ul.appendChild(li);
+    });
+    show("vCreate");
+  }
+
+  /* ===================== ADMIN ===================== */
+  let adminTimer = null;
+  async function initAdmin(gid, tok){
+    clearInterval(adminTimer);
+    let data;
+    try { data = await rpc("santa_admin", { p_group: gid, p_admin: tok }); }
+    catch(e){ $("loading").hidden=false; $("loading").textContent = "Не получилось загрузить группу. Проверь интернет и обнови страницу."; return; }
+    if (!data) { $("loading").hidden=false; $("loading").textContent = "Группа не найдена 😔"; return; }
+    // remember on this device too
+    const groups = lsGet(GROUPS_KEY, []);
+    if (!groups.some(g => g.id === gid)) { groups.unshift({ id:gid, admin:tok, name:data.name, n:data.people.length, at:Date.now() }); lsSet(GROUPS_KEY, groups.slice(0,30)); }
+    document.title = "Организатор · " + data.name;
+    $("adName").textContent = data.name;
+    const adminUrl = base() + "#a=" + gid + "." + tok;
+    $("adLink").textContent = adminUrl;
+    $("adCopyLink").onclick = async () => { await copy(adminUrl); $("adCopyLink").textContent="Скопировано ✓"; setTimeout(()=>$("adCopyLink").textContent="Скопировать ссылку организатора",1600); };
+    renderAdmin(gid, tok, data);
+    $("adRefresh").onclick = async () => { const d = await rpc("santa_admin", { p_group: gid, p_admin: tok }); if (d) renderAdmin(gid, tok, d); };
+    adminTimer = setInterval(async () => {
+      if (document.hidden || !location.hash.includes("a=")) return;
+      try { const d = await rpc("santa_admin", { p_group: gid, p_admin: tok }); if (d) renderAdmin(gid, tok, d); } catch(e){}
+    }, 30000);
+    show("vAdmin");
+  }
+  function renderAdmin(gid, tok, data){
+    const people = data.people;
+    const ready = people.filter(p => p.ready).length, sent = people.filter(p => p.sent).length;
+    $("adProgress").textContent = "Отправлено: " + sent + " из " + people.length + (data.ask_size ? " · размер написали: " + ready + " из " + people.length : "");
+    const ul = $("adLinks"); ul.innerHTML = "";
+    const canShare = !!navigator.share && matchMedia("(pointer:coarse)").matches;
+    people.forEach(p => {
+      const url = base() + "#p=" + p.token;
+      const li=document.createElement("li"); li.className="link-item"+(p.sent?" sent":"");
+      const cb=document.createElement("input"); cb.type="checkbox"; cb.checked=p.sent; cb.title="Отправлено";
+      cb.onchange = async () => { li.classList.toggle("sent", cb.checked); p.sent = cb.checked; try { await rpc("santa_set_sent",{p_group:gid,p_admin:tok,p_token:p.token,p_sent:cb.checked}); } catch(e){} renderProgress(); };
+      const meta=document.createElement("div"); meta.className="meta";
+      const who=document.createElement("div"); who.className="who"; who.textContent = "Для: " + p.name;
+      const sub=document.createElement("div"); sub.className="sub";
+      if (data.ask_size) { const st=document.createElement("span"); st.className="status "+(p.ready?"ok":"wait"); st.textContent = p.ready ? "размер ✓" : "ждём размер"; sub.appendChild(st); }
+      const u=document.createElement("div"); u.className="url"; u.textContent = url;
+      meta.append(who, sub, u);
+      const btn=document.createElement("button"); btn.className="btn small"; btn.type="button";
+      const label = canShare ? "Отправить" : "Копировать"; btn.textContent = label;
       btn.onclick = async () => {
-        const text = n + ", вот твоя ссылка на Тайного Санту 🎁 Открывай сам(а), никому не показывай: " + url;
-        if (canShare) { try { await navigator.share({ text }); cb.checked = true; cb.onchange(); return; } catch(e){ if (e && e.name==="AbortError") return; } }
-        await copy(text); btn.textContent = "Скопировано ✓"; cb.checked = true; cb.onchange();
-        setTimeout(() => btn.textContent = canShare ? "Отправить" : "Копировать", 1600);
+        const text = p.name + ", вот твоя ссылка на Тайного Санту 🎁 Открывай сам(а), никому не показывай: " + url;
+        if (canShare) { try { await navigator.share({ text }); if(!cb.checked){cb.checked=true; cb.onchange();} return; } catch(e){ if (e && e.name==="AbortError") return; } }
+        await copy(text); btn.textContent="Скопировано ✓"; if(!cb.checked){cb.checked=true; cb.onchange();}
+        setTimeout(()=>btn.textContent=label,1600);
       };
       li.append(cb, meta, btn); ul.appendChild(li);
     });
-    $("results").classList.add("show");
-    $("copyAll").onclick = async () => {
-      await copy(links.map(l => l.n + ": " + l.url).join("\n\n"));
-      $("copyAll").textContent = "Скопировано ✓"; setTimeout(() => $("copyAll").textContent = "Скопировать все ссылки", 1600);
+    function renderProgress(){
+      const s = people.filter(p => p.sent).length;
+      $("adProgress").textContent = "Отправлено: " + s + " из " + people.length + (data.ask_size ? " · размер написали: " + ready + " из " + people.length : "");
+    }
+    $("adCopyAll").onclick = async () => {
+      await copy(people.map(p => p.name + ": " + base() + "#p=" + p.token).join("\n\n"));
+      $("adCopyAll").textContent="Скопировано ✓"; setTimeout(()=>$("adCopyAll").textContent="Скопировать все ссылки",1600);
     };
   }
-  async function copy(text){
-    try { await navigator.clipboard.writeText(text); }
-    catch(e){ const t=document.createElement("textarea"); t.value=text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+
+  /* ===================== PARTICIPANT ===================== */
+  let meTimer = null, meToken = null, meData = null, giftOpened = false;
+  async function initMe(token){
+    clearInterval(adminTimer); clearInterval(meTimer);
+    meToken = token; giftOpened = false;
+    let data;
+    try { data = await rpc("santa_me", { p_token: token }); }
+    catch(e){ $("loading").hidden=false; $("loading").textContent = "Не получилось загрузиться. Проверь интернет и обнови страницу."; return; }
+    show("vMe");
+    if (!data) { $("meHello").textContent = "Ой!"; ["meAsk","meGiftStep"].forEach(id=>$(id).hidden=true); $("meBroken").hidden=false; return; }
+    meData = data;
+    document.title = "🎁 Тайный Санта · " + data.group.name;
+    $("meGroup").textContent = data.group.name;
+    $("meHello").textContent = "Привет, " + data.me.name + "!";
+    const needSize = data.group.ask_size && !data.me.size;
+    if (needSize) showAsk(); else showGift();
   }
 
-  $("draw").onclick = doDraw;
-  $("redo").onclick = () => {
-    if (confirm("Сделать новую жеребьёвку? Старые ссылки останутся рабочими, так что разошли всем новые.")) doDraw();
-  };
-  ["group","budget","date","note"].forEach(id => $(id).addEventListener("input", () => save()));
-  $("names").addEventListener("input", () => { renderNames(); save(); });
+  function showAsk(editing){
+    $("meAsk").hidden = false; $("meGiftStep").hidden = true; $("meBroken").hidden = true;
+    $("meSave").textContent = editing ? "Сохранить" : "Сохранить и открыть подарок 🎁";
+    const box = $("sizeBtns"); box.innerHTML = "";
+    const cur = (meData.me.size || "");
+    $("meSize").value = SIZES.includes(cur) ? "" : cur;
+    $("meWishes").value = meData.me.wishes || "";
+    SIZES.forEach(s => {
+      const b=document.createElement("button"); b.type="button"; b.className="size-btn"+(cur===s?" on":""); b.textContent=s;
+      b.onclick = () => { box.querySelectorAll(".size-btn").forEach(x=>x.classList.remove("on")); b.classList.add("on"); $("meSize").value=""; };
+      box.appendChild(b);
+    });
+    $("meSize").oninput = () => { if ($("meSize").value.trim()) box.querySelectorAll(".size-btn").forEach(x=>x.classList.remove("on")); };
+    $("meSave").onclick = async () => {
+      const on = box.querySelector(".size-btn.on");
+      const size = $("meSize").value.trim() || (on ? on.textContent : "");
+      const err = $("meErr");
+      if (!size) { err.textContent = "Выбери или напиши размер 🙂"; err.classList.add("show"); return; }
+      err.classList.remove("show");
+      $("meSave").disabled = true;
+      try {
+        const d = await rpc("santa_save_me", { p_token: meToken, p_size: size, p_wishes: $("meWishes").value });
+        if (d) meData = d;
+        showGift(editing);
+      } catch(e){ err.textContent = "Не сохранилось: " + e.message + ". Попробуй ещё раз."; err.classList.add("show"); }
+      finally { $("meSave").disabled = false; }
+    };
+  }
 
-  // restore
-  const st = load();
-  if (st) {
-    $("group").value = st.group||""; $("budget").value = st.budget||""; $("date").value = st.date||"";
-    $("note").value = st.note||""; $("names").value = st.names||""; exclusions = st.exclusions||[];
-    renderNames();
-    if (st.links && st.links.length) renderLinks(st.links, st.sent||{});
-  } else renderNames();
+  function showGift(alreadyOpen){
+    $("meAsk").hidden = true; $("meGiftStep").hidden = false; $("meBroken").hidden = true;
+    fillSecret();
+    if (alreadyOpen || giftOpened) { $("gift").classList.add("opened"); $("meTap").hidden = true; $("secret").classList.add("show"); }
+    const open = () => {
+      const g=$("gift"); if (g.classList.contains("opened")) return;
+      g.classList.add("opened"); $("meTap").hidden = true; giftOpened = true;
+      setTimeout(() => { $("secret").classList.add("show"); burst(); }, 450);
+    };
+    $("gift").onclick = open;
+    $("gift").onkeydown = e => { if (e.key==="Enter"||e.key===" ") { e.preventDefault(); open(); } };
+    clearInterval(meTimer);
+    meTimer = setInterval(async () => {
+      if (document.hidden || !meData || !meData.recipient || (meData.recipient.size && !meData.group.ask_size)) return;
+      if (meData.recipient.size) return;
+      try { const d = await rpc("santa_me", { p_token: meToken }); if (d) { meData = d; fillSecret(); } } catch(e){}
+    }, 20000);
+  }
+
+  function fillSecret(){
+    const d = meData, r = d.recipient, g = d.group;
+    $("rName").textContent = r.name;
+    const det = $("gDetails"); det.innerHTML = "";
+    if (g.budget) { const s=document.createElement("span"); s.className="detail"; s.textContent="💸 "+g.budget; det.appendChild(s); }
+    if (g.date) { const s=document.createElement("span"); s.className="detail"; s.textContent="📅 "+fmtDate(g.date); det.appendChild(s); }
+    $("rSizeRow").hidden = !g.ask_size;
+    const rs = $("rSize"); rs.innerHTML = "";
+    if (r.size) { rs.textContent = r.size; rs.style.fontWeight = "800"; rs.style.color = "var(--ink)"; rs.style.fontSize = "18px"; }
+    else { rs.removeAttribute("style"); const p=document.createElement("span"); p.className="pending"; p.textContent = r.name + " ещё не написал(а) размер — он скоро появится здесь ✨"; rs.appendChild(p); }
+    $("rWishRow").hidden = !r.wishes; $("rWishes").textContent = r.wishes || "";
+    $("gNoteRow").hidden = !g.note; $("gNote").textContent = g.note || "";
+    const mine = $("mine"); mine.innerHTML = "";
+    if (g.ask_size && d.me.size) {
+      mine.append("Твой размер для твоего Санты: " + d.me.size + " · ");
+      const b=document.createElement("button"); b.className="linkbtn"; b.type="button"; b.textContent="изменить";
+      b.onclick = () => showAsk(true); mine.appendChild(b);
+    }
+  }
 
   /* ---------- sparkles ---------- */
   function burst(){
-    const colors = ["#E3322B","#2E6B4F","#F2A81D","#6C9BD2","#F7A6A8"];
+    const colors=["#E3322B","#2E6B4F","#F2A81D","#6C9BD2","#F7A6A8"];
     for (let i=0;i<46;i++){
-      const s = document.createElement("div"); s.className="sparkle";
-      const size = 10 + Math.random()*16, c = colors[i%colors.length];
-      s.innerHTML = '<svg width="'+size+'" height="'+size+'" viewBox="0 0 20 20"><path d="M10 0 Q11 9 20 10 Q11 11 10 20 Q9 11 0 10 Q9 9 10 0Z" fill="'+c+'"/></svg>';
-      s.style.left = Math.random()*100 + "vw"; s.style.top = (-10 - Math.random()*20) + "vh";
-      s.style.animationDuration = (2.2 + Math.random()*2.2) + "s";
-      s.style.animationDelay = (Math.random()*.5) + "s";
-      document.body.appendChild(s); setTimeout(() => s.remove(), 5200);
+      const s=document.createElement("div"); s.className="sparkle";
+      const size=10+Math.random()*16, c=colors[i%colors.length];
+      s.innerHTML='<svg width="'+size+'" height="'+size+'" viewBox="0 0 20 20"><path d="M10 0 Q11 9 20 10 Q11 11 10 20 Q9 11 0 10 Q9 9 10 0Z" fill="'+c+'"/></svg>';
+      s.style.left=Math.random()*100+"vw"; s.style.top=(-10-Math.random()*20)+"vh";
+      s.style.animationDuration=(2.2+Math.random()*2.2)+"s"; s.style.animationDelay=(Math.random()*.5)+"s";
+      document.body.appendChild(s); setTimeout(()=>s.remove(),5200);
     }
   }
+
+  route();
 })();
 </script>
 </body>
