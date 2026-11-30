@@ -21,7 +21,7 @@ create table if not exists public.santa_people (
   position     int  not null,
   recipient_id uuid references public.santa_people(id),
   size         text check (char_length(size) <= 30),
-  wishes       text check (char_length(wishes) <= 300),
+  wishes       text check (char_length(wishes) <= 600),
   sent         boolean not null default false,
   updated_at   timestamptz not null default now()
 );
@@ -83,7 +83,7 @@ begin
   return jsonb_build_object(
     'name', g.name, 'budget', g.budget, 'date', g.event_date, 'note', g.note, 'ask_size', g.ask_size,
     'people', (select coalesce(jsonb_agg(jsonb_build_object(
-        'name', p.name, 'token', p.token, 'sent', p.sent, 'ready', p.size is not null
+        'name', p.name, 'token', p.token, 'sent', p.sent, 'ready', p.wishes is not null
       ) order by p.position), '[]'::jsonb)
       from public.santa_people p where p.group_id = g.id)
   );
@@ -98,7 +98,7 @@ language sql security definer set search_path = public as $$
   returning true;
 $$;
 
--- Страница участника. Подопечный виден только после того, как участник вписал свой размер.
+-- Страница участника. Подопечный виден только после того, как участник написал о себе и пожелания.
 create or replace function public.santa_me(p_token text)
 returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -111,7 +111,7 @@ begin
   return jsonb_build_object(
     'group', jsonb_build_object('name', g.name, 'budget', g.budget, 'date', g.event_date, 'note', g.note, 'ask_size', g.ask_size),
     'me', jsonb_build_object('name', me.name, 'size', me.size, 'wishes', me.wishes),
-    'recipient', case when me.size is not null or not g.ask_size
+    'recipient', case when me.wishes is not null or not g.ask_size
       then jsonb_build_object('name', r.name, 'size', r.size, 'wishes', r.wishes)
       else null end
   );
@@ -121,9 +121,9 @@ create or replace function public.santa_save_me(p_token text, p_size text, p_wis
 returns jsonb
 language plpgsql security definer set search_path = public as $$
 begin
-  if coalesce(trim(p_size), '') = '' then raise exception 'size required'; end if;
+  if char_length(coalesce(trim(p_wishes), '')) < 3 then raise exception 'wishes required'; end if;
   update public.santa_people
-     set size = left(trim(p_size), 30), wishes = nullif(left(trim(coalesce(p_wishes, '')), 300), ''), updated_at = now()
+     set size = nullif(left(trim(coalesce(p_size, '')), 30), ''), wishes = left(trim(p_wishes), 600), updated_at = now()
    where token = p_token;
   if not found then return null; end if;
   return public.santa_me(p_token);

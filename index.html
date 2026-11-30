@@ -234,7 +234,7 @@
       </div>
       <label for="note">Записка для всех</label>
       <textarea id="note" style="min-height:80px" placeholder="Например: дарим пижамы! 30 декабря у Маши" maxlength="300"></textarea>
-      <label class="check"><input type="checkbox" id="askSize" checked> Спросить у каждого размер и пожелания перед тем, как показать подопечного</label>
+      <label class="check"><input type="checkbox" id="askSize" checked> Попросить каждого написать пару слов о себе и пожеланиях, прежде чем показать подопечного</label>
     </section>
 
     <section class="card">
@@ -291,15 +291,12 @@
       <p class="hand" style="font-size:24px;margin:0;color:var(--muted)" id="meGroup"></p>
       <h1 class="hello" id="meHello"></h1>
 
-      <!-- step 1: size -->
+      <!-- step 1: wishlist -->
       <div id="meAsk" hidden>
-        <p class="tap">Сначала расскажи своему Тайному Санте, что тебе подарить. Потом откроешь подарок и узнаешь, кому даришь ты.</p>
+        <p class="tap">Сначала напиши пару слов о себе и своих пожеланиях — их увидит твой Тайный Санта. Потом откроешь подарок и узнаешь, кому даришь ты.</p>
         <div class="form-left">
-          <label>Твой размер</label>
-          <div class="sizes" id="sizeBtns"></div>
-          <input id="meSize" type="text" maxlength="30" placeholder="или напиши свой: например, 44–46 или M, штаны L">
-          <label for="meWishes">Пожелания <span style="font-weight:600;color:var(--muted)">(необязательно)</span></label>
-          <textarea id="meWishes" style="min-height:90px" maxlength="300" placeholder="Цвет, ткань, с шортами или со штанами, «только не с оленями»…"></textarea>
+          <label for="meWishes">О себе и пожелания</label>
+          <textarea id="meWishes" style="min-height:150px" maxlength="600" placeholder="Например: люблю зелёный и котиков, ношу M, мечтаю о мягкой фланелевой пижаме. Только не с оленями 🙂"></textarea>
           <div class="error" id="meErr"></div>
           <div style="margin-top:16px"><button class="btn red big" id="meSave" type="button">Сохранить и открыть подарок 🎁</button></div>
         </div>
@@ -330,8 +327,7 @@
           <div class="name" id="rName"></div>
           <div class="details" id="gDetails"></div>
           <div class="gifts-for">
-            <div class="info-row" id="rSizeRow"><span class="ic">📏</span><div><div class="t">Размер</div><div class="s" id="rSize"></div></div></div>
-            <div class="info-row" id="rWishRow" hidden><span class="ic">💭</span><div><div class="t">Пожелания</div><div class="s" id="rWishes"></div></div></div>
+            <div class="info-row" id="rWishRow" hidden><span class="ic">💭</span><div><div class="t">О себе и пожелания</div><div class="s" id="rWishes"></div></div></div>
             <div class="info-row" id="gNoteRow" hidden><span class="ic">📝</span><div><div class="t">От организатора</div><div class="s" id="gNote"></div></div></div>
           </div>
           <div class="shh">Тсс… никому не говори 🤫</div>
@@ -355,7 +351,6 @@
   const SUPABASE_KEY = "sb_publishable_NF-Z5F0AbuVe3yJsOYNLNA_ZjNDLJhr";
 
   const $ = id => document.getElementById(id);
-  const SIZES = ["XS","S","M","L","XL","XXL"];
   const GROUPS_KEY = "santa-groups-v2";
   const DRAFT_KEY = "santa-draft-v2";
 
@@ -530,7 +525,7 @@
   function renderAdmin(gid, tok, data){
     const people = data.people;
     const ready = people.filter(p => p.ready).length, sent = people.filter(p => p.sent).length;
-    $("adProgress").textContent = "Отправлено: " + sent + " из " + people.length + (data.ask_size ? " · размер написали: " + ready + " из " + people.length : "");
+    $("adProgress").textContent = "Отправлено: " + sent + " из " + people.length + (data.ask_size ? " · вишлист написали: " + ready + " из " + people.length : "");
     const ul = $("adLinks"); ul.innerHTML = "";
     const canShare = !!navigator.share && matchMedia("(pointer:coarse)").matches;
     people.forEach(p => {
@@ -541,7 +536,7 @@
       const meta=document.createElement("div"); meta.className="meta";
       const who=document.createElement("div"); who.className="who"; who.textContent = "Для: " + p.name;
       const sub=document.createElement("div"); sub.className="sub";
-      if (data.ask_size) { const st=document.createElement("span"); st.className="status "+(p.ready?"ok":"wait"); st.textContent = p.ready ? "размер ✓" : "ждём размер"; sub.appendChild(st); }
+      if (data.ask_size) { const st=document.createElement("span"); st.className="status "+(p.ready?"ok":"wait"); st.textContent = p.ready ? "вишлист ✓" : "ждём вишлист"; sub.appendChild(st); }
       const u=document.createElement("div"); u.className="url"; u.textContent = url;
       meta.append(who, sub, u);
       const btn=document.createElement("button"); btn.className="btn small"; btn.type="button";
@@ -556,7 +551,7 @@
     });
     function renderProgress(){
       const s = people.filter(p => p.sent).length;
-      $("adProgress").textContent = "Отправлено: " + s + " из " + people.length + (data.ask_size ? " · размер написали: " + ready + " из " + people.length : "");
+      $("adProgress").textContent = "Отправлено: " + s + " из " + people.length + (data.ask_size ? " · вишлист написали: " + ready + " из " + people.length : "");
     }
     $("adCopyAll").onclick = async () => {
       await copy(people.map(p => p.name + ": " + base() + "#p=" + p.token).join("\n\n"));
@@ -578,32 +573,23 @@
     document.title = "🎁 Тайный Санта · " + data.group.name;
     $("meGroup").textContent = data.group.name;
     $("meHello").textContent = "Привет, " + data.me.name + "!";
-    const needSize = data.group.ask_size && !data.me.size;
-    if (needSize) showAsk(); else showGift();
+    const needWishes = data.group.ask_size && !data.me.wishes;
+    if (needWishes) showAsk(); else showGift();
   }
 
   function showAsk(editing){
     $("meAsk").hidden = false; $("meGiftStep").hidden = true; $("meBroken").hidden = true;
     $("meSave").textContent = editing ? "Сохранить" : "Сохранить и открыть подарок 🎁";
-    const box = $("sizeBtns"); box.innerHTML = "";
-    const cur = (meData.me.size || "");
-    $("meSize").value = SIZES.includes(cur) ? "" : cur;
     $("meWishes").value = meData.me.wishes || "";
-    SIZES.forEach(s => {
-      const b=document.createElement("button"); b.type="button"; b.className="size-btn"+(cur===s?" on":""); b.textContent=s;
-      b.onclick = () => { box.querySelectorAll(".size-btn").forEach(x=>x.classList.remove("on")); b.classList.add("on"); $("meSize").value=""; };
-      box.appendChild(b);
-    });
-    $("meSize").oninput = () => { if ($("meSize").value.trim()) box.querySelectorAll(".size-btn").forEach(x=>x.classList.remove("on")); };
+    $("meErr").classList.remove("show");
     $("meSave").onclick = async () => {
-      const on = box.querySelector(".size-btn.on");
-      const size = $("meSize").value.trim() || (on ? on.textContent : "");
+      const wishes = $("meWishes").value.trim();
       const err = $("meErr");
-      if (!size) { err.textContent = "Выбери или напиши размер 🙂"; err.classList.add("show"); return; }
+      if (wishes.length < 3) { err.textContent = "Напиши хотя бы пару слов 🙂"; err.classList.add("show"); $("meWishes").focus(); return; }
       err.classList.remove("show");
       $("meSave").disabled = true;
       try {
-        const d = await rpc("santa_save_me", { p_token: meToken, p_size: size, p_wishes: $("meWishes").value });
+        const d = await rpc("santa_save_me", { p_token: meToken, p_size: null, p_wishes: wishes });
         if (d) meData = d;
         showGift(editing);
       } catch(e){ err.textContent = "Не сохранилось: " + e.message + ". Попробуй ещё раз."; err.classList.add("show"); }
@@ -624,8 +610,7 @@
     $("gift").onkeydown = e => { if (e.key==="Enter"||e.key===" ") { e.preventDefault(); open(); } };
     clearInterval(meTimer);
     meTimer = setInterval(async () => {
-      if (document.hidden || !meData || !meData.recipient || (meData.recipient.size && !meData.group.ask_size)) return;
-      if (meData.recipient.size) return;
+      if (document.hidden || !meData || !meData.recipient || meData.recipient.wishes || !meData.group.ask_size) return;
       try { const d = await rpc("santa_me", { p_token: meToken }); if (d) { meData = d; fillSecret(); } } catch(e){}
     }, 20000);
   }
@@ -636,15 +621,14 @@
     const det = $("gDetails"); det.innerHTML = "";
     if (g.budget) { const s=document.createElement("span"); s.className="detail"; s.textContent="💸 "+g.budget; det.appendChild(s); }
     if (g.date) { const s=document.createElement("span"); s.className="detail"; s.textContent="📅 "+fmtDate(g.date); det.appendChild(s); }
-    $("rSizeRow").hidden = !g.ask_size;
-    const rs = $("rSize"); rs.innerHTML = "";
-    if (r.size) { rs.textContent = r.size; rs.style.fontWeight = "800"; rs.style.color = "var(--ink)"; rs.style.fontSize = "18px"; }
-    else { rs.removeAttribute("style"); const p=document.createElement("span"); p.className="pending"; p.textContent = r.name + " ещё не написал(а) размер — он скоро появится здесь ✨"; rs.appendChild(p); }
-    $("rWishRow").hidden = !r.wishes; $("rWishes").textContent = r.wishes || "";
+    const rw = $("rWishes"); rw.innerHTML = "";
+    $("rWishRow").hidden = !g.ask_size && !r.wishes;
+    if (r.wishes) { rw.textContent = r.wishes; rw.style.color = "var(--ink)"; rw.style.fontSize = "16px"; }
+    else { rw.removeAttribute("style"); const p=document.createElement("span"); p.className="pending"; p.textContent = r.name + " ещё не написал(а) о себе — пожелания скоро появятся здесь ✨"; rw.appendChild(p); }
     $("gNoteRow").hidden = !g.note; $("gNote").textContent = g.note || "";
     const mine = $("mine"); mine.innerHTML = "";
-    if (g.ask_size && d.me.size) {
-      mine.append("Твой размер для твоего Санты: " + d.me.size + " · ");
+    if (g.ask_size && d.me.wishes) {
+      mine.append("Твой Санта видит то, что ты написал(а) о себе · ");
       const b=document.createElement("button"); b.className="linkbtn"; b.type="button"; b.textContent="изменить";
       b.onclick = () => showAsk(true); mine.appendChild(b);
     }
