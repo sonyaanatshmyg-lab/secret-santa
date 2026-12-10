@@ -1,0 +1,18 @@
+name: Keep database awake
+on:
+  schedule:
+    - cron: "23 7 * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the database a harmless question
+        run: |
+          curl --fail --silent --show-error --max-time 30 --retry 3 --retry-all-errors \
+            -X POST "https://ujabytolcixwdijfrzdu.supabase.co/rest/v1/rpc/santa_me" \
+            -H "apikey: sb_publishable_NF-Z5F0AbuVe3yJsOYNLNA_ZjNDLJhr" \
+            -H "Content-Type: application/json" \
+            -d '{"p_token":"keep-alive"}'
